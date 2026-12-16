@@ -1,0 +1,151 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /*Logstdcap macro*/
+5          /*Transforming input variables to log scale, standardising them, and optionally capping them to +/- 3 std*/
+6          /*Version date: 08/12/2020*/
+7
+8          /*Instructions to invoke the macro:*/
+9          	/*1) First if saved as a separate file include it:*/
+10         	/*%include "\\path\path\path\logstdcap_transform_macro_git.sas";*/
+11
+12         	/*2)a Then invoke the macro without capping values:*/
+13         	/*%logstdcap(your_table, list variables seperated by space, donotcap);*/
+14
+15         	/*2)b Or invoke the macro with capping values:*/
+16         	/*%logstdcap(your_table, list variables seperated by space, cap);*/
+17
+18
+19         /*logstdcap transform macro*/
+20         %macro logstdcap(table_in,vars_to_trans,cap_or_not);
+21         %let vars = ;
+22         proc contents data = &table_in. (keep=&vars_to_trans.) noprint out = work.temp_contents (keep = name varnum);run;
+23         proc sort data = work.temp_contents; by varnum; run;
+24         proc sql; select name into:vars separated by '|' from work.temp_contents; quit;
+25         /*%put &vars.;*/
+26         data _null_; i=0; do until ( x = ''); i=i+1; x=scan("&vars.",i,'|'); end; call symput("numofvars",i-1);run;
+27         /*%put &numofvars.;*/
+28         %let logtrans = ;
+29         %macro logtrans;
+30         %do j=1 %to &numofvars.;
+31         %let logtrans = &logtrans.
+32         "%scan(&vars.,&j.,|)"n = log("%scan(&vars.,&j.,|)"n + 1) %nrstr(;);
+33         %end;
+34         %mend;
+35         %logtrans;
+36         /*%put &logtrans.;*/
+37         data &table_in._log;
+38         set &table_in.;
+39         &logtrans.
+40         run;
+41         /*cap where standardised value is outside of -3 and 3 range*/
+42         proc standard data = &table_in._log out  = &table_in._logstd mean = 0 std  = 1; var &vars_to_trans.;run;
+43         %let capping = ;
+44         %if &cap_or_not. = donotcap %then %do;
+45         %end;
+46         %if &cap_or_not. = cap %then %do;
+47         %macro capping;
+48         %do j=1 %to &numofvars.;
+49         %let capping = &capping.
+50         case when "%scan(&vars.,&j.,|)"n = .  then .
+51         	 when "%scan(&vars.,&j.,|)"n < -3  then -3
+52         	 when "%scan(&vars.,&j.,|)"n > 3 then 3
+53         	 else "%scan(&vars.,&j.,|)"n end as "%scan(&vars.,&j.,|)"n,;
+54         %end;
+55         %mend;
+56         %capping;
+57         /*%put &capping.;*/
+58         %end;
+59         proc sql;
+60         create table &table_in. as
+61         select
+62         &capping. *
+63         from &table_in._logstd
+64         ;quit;
+65         proc sql;
+66         drop table &table_in._log;
+67         drop table &table_in._logstd;
+68         ;quit;
+69         %mend;
+70
+71         data work.lab;
+72           input id age bmi glucose;
+73           datalines;
+84         ;
+85         run;
+
+NOTE: The data set WORK.LAB has 10 observations and 4 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+86
+87         %logstdcap(work.lab, age bmi glucose, cap);
+NOTE: The data set WORK.TEMP_CONTENTS has 3 observations and 2 variables.
+NOTE: PROCEDURE CONTENTS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: There were 3 observations read from the data set WORK.TEMP_CONTENTS.
+NOTE: The data set WORK.TEMP_CONTENTS has 3 observations and 2 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Character values have been converted to numeric values at the places given by: (Line):(Column).
+NOTE: Invalid numeric data, 'age' .
+NOTE: Numeric values have been converted to character values at the places given by: (Line):(Column).
+i=1 x=. _ERROR_=1 _N_=1
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 10 observations read from the data set WORK.LAB.
+NOTE: The data set WORK.LAB_LOG has 10 observations and 4 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 10 observations read from the data set WORK.LAB_LOG.
+NOTE: The data set WORK.LAB_LOGSTD has 10 observations and 4 variables.
+NOTE: PROCEDURE STANDARD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: Table WORK.LAB created, with 10 rows and 4 columns.
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Table WORK.LAB_LOG has been dropped.
+NOTE: Table WORK.LAB_LOGSTD has been dropped.
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+88
+89         proc print data=work.lab; run;
+
+NOTE: There were 10 observations read from the data set WORK.LAB.
+NOTE: PROCEDURE PRINT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
