@@ -1,0 +1,19 @@
+{
+  "_captured_at": "2026-12-16T12:32:04.130468Z",
+  "_captured_run_id": "r_e273aa3c29274204a5d8de8d69447e93",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: The data set WORK.LAB has 10 observations and 4 variables.",
+    "NOTE: Table WORK.LAB created, with 10 rows and 4 columns.",
+    "NOTE: Table WORK.LAB_LOG has been dropped."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

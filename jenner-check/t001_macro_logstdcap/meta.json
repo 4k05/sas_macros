@@ -1,0 +1,1 @@
+{"bundle":"t001_macro_logstdcap","source_file":"logstdcap_transform_macro_git.sas","source_blob_sha":"d184d8d1f8ff6cbe4cfff7ad0fbd9dd7098afe4b","source_commit":"cb3ed6ca07d3a2169ac36118997a65843ebd3862","notes":"Macro definition unchanged (CRLF normalised); appended a 10-row inline dataset, a %logstdcap call with cap, and PROC PRINT."}
